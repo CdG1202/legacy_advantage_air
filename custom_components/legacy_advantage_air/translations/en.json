@@ -1,0 +1,66 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to a MyAir3 controller",
+        "description": "Enter the details of your Advantage Air MyAir3 (iZS10.3) controller. Give it a fixed IP address in your router so it doesn't change.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "The controller's IP address, for example 192.168.1.50.",
+          "port": "Almost always 80.",
+          "password": "The controller's local password. The factory default is \"password\"."
+        }
+      },
+      "reconfigure": {
+        "title": "Update the controller's connection details",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "The controller's IP address, for example 192.168.1.50.",
+          "port": "Almost always 80.",
+          "password": "The controller's local password. The factory default is \"password\"."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Couldn't reach the controller. Check the IP address and port, and that the controller responds in a browser at http://<IP>/getSystemData.",
+      "invalid_auth": "The controller rejected the password.",
+      "unknown": "Unexpected error. Check the Home Assistant log for details."
+    },
+    "abort": {
+      "already_configured": "This controller is already set up.",
+      "reconfigure_successful": "The connection details were updated.",
+      "wrong_device": "That address belongs to a different controller."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "scan_interval": "Poll interval"
+        },
+        "data_description": {
+          "scan_interval": "How often to read the controller, in seconds. Changes made from Home Assistant show straight away; this sets how quickly changes made in the MyAir app or on the wall panel appear."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "The controller didn't accept the command: {error}"
+    },
+    "aircon_off": {
+      "message": "Turn the air conditioner on before changing zones."
+    },
+    "constant_zone": {
+      "message": "{zone} is a constant zone, so it can't be turned off."
+    }
+  }
+}

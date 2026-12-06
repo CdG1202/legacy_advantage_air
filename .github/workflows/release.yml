@@ -1,0 +1,28 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    name: Attach zip to release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check manifest version matches the tag
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('custom_components/legacy_advantage_air/manifest.json'))['version'])")
+          if [ "v$version" != "${{ github.event.release.tag_name }}" ]; then
+            echo "manifest.json version $version doesn't match tag ${{ github.event.release.tag_name }}"
+            exit 1
+          fi
+      - name: Zip the integration
+        run: cd custom_components/legacy_advantage_air && zip -r ../../legacy_advantage_air.zip . -x "__pycache__/*"
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" legacy_advantage_air.zip

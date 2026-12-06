@@ -1,0 +1,47 @@
+name: Bug report
+description: Something isn't working as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: integration-version
+    attributes:
+      label: Integration version
+      description: Shown in HACS, or in manifest.json.
+      placeholder: "2.0.0"
+    validations:
+      required: true
+  - type: input
+    id: ha-version
+    attributes:
+      label: Home Assistant version
+      description: Settings → About.
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Controller firmware
+      description: The root element of http://<controller IP>/getSystemData, for example iZS10.3.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >
+        Settings → Devices & services → Legacy Advantage Air → ⋮ → Download diagnostics.
+        Drag the file here. The password and MAC address are removed automatically.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log entries
+      description: Anything from the Home Assistant log mentioning legacy_advantage_air.
+      render: text

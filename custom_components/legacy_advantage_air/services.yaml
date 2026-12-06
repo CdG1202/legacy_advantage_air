@@ -1,9 +1,0 @@
-force_refresh:
-  name: Force Refresh
-  description: Manually trigger an immediate refresh of all Advantage Air data from the system.
-  fields: {}
-
-test_fresh_session:
-  name: Test Fresh Session
-  description: Test the connection to the Advantage Air system using a completely fresh HTTP session. Useful for debugging connection issues.
-  fields: {}

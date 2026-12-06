@@ -1,158 +1,115 @@
-"""Climate platform for Legacy Advantage Air."""
-import logging
-from homeassistant.components.climate import ClimateEntity, ClimateEntityFeature
-from homeassistant.components.climate.const import HVACMode
-from homeassistant.const import UnitOfTemperature, ATTR_TEMPERATURE
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from .const import DOMAIN
+"""Climate entity for the air conditioner itself."""
 
-_LOGGER = logging.getLogger(__name__)
-_LOGGER.setLevel(logging.INFO)  # or logging.WARNING
+from __future__ import annotations
 
-FAN_MODES = ["low", "medium", "high"]
-HVAC_MODES = [HVACMode.OFF, HVACMode.HEAT, HVACMode.COOL, HVACMode.FAN_ONLY]
+from typing import Any
 
-async def async_setup_entry(hass, entry, async_add_entities):
-    """Set up climate platform."""
-    _LOGGER.debug("Setting up climate platform for Legacy Advantage Air entry %s", entry.entry_id)
-    try:
-        coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
-        api_call = hass.data[DOMAIN][entry.entry_id]["api_call"]
-        # Use the IP address as a system identifier for the entity_id
-        system_id = entry.data["host"].replace(".", "_")
-        async_add_entities([LegacyAdvantageAirClimate(coordinator, api_call, entry, system_id)])
-        _LOGGER.debug("Added climate entity for system %s", system_id)
-    except Exception as e:
-        _LOGGER.error("Failed to set up climate platform for entry %s: %s", entry.entry_id, str(e))
-        raise
+from homeassistant.components.climate import (
+    ATTR_HVAC_MODE,
+    FAN_HIGH,
+    FAN_LOW,
+    FAN_MEDIUM,
+    ClimateEntity,
+    ClimateEntityFeature,
+    HVACMode,
+)
+from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-class LegacyAdvantageAirClimate(CoordinatorEntity, ClimateEntity):
-    """Representation of a Legacy Advantage Air climate entity."""
+from .coordinator import LegacyAdvantageAirConfigEntry, LegacyAdvantageAirCoordinator
+from .entity import LegacyAdvantageAirEntity
+
+PARALLEL_UPDATES = 0
+
+HVAC_MODE_TO_DEVICE = {HVACMode.COOL: 1, HVACMode.HEAT: 2, HVACMode.FAN_ONLY: 3}
+DEVICE_TO_HVAC_MODE = {value: key for key, value in HVAC_MODE_TO_DEVICE.items()}
+
+FAN_MODE_TO_DEVICE = {FAN_LOW: 1, FAN_MEDIUM: 2, FAN_HIGH: 3}
+DEVICE_TO_FAN_MODE = {value: key for key, value in FAN_MODE_TO_DEVICE.items()}
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: LegacyAdvantageAirConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Add the climate entity for a controller."""
+    async_add_entities([LegacyAdvantageAirClimate(entry.runtime_data)])
+
+
+class LegacyAdvantageAirClimate(LegacyAdvantageAirEntity, ClimateEntity):
+    """The air conditioner: power, mode, fan speed and target temperature."""
+
+    _attr_name = None
+    _attr_hvac_modes = [HVACMode.OFF, *HVAC_MODE_TO_DEVICE]
+    _attr_fan_modes = list(FAN_MODE_TO_DEVICE)
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
         | ClimateEntityFeature.FAN_MODE
-        | ClimateEntityFeature.TURN_OFF
         | ClimateEntityFeature.TURN_ON
+        | ClimateEntityFeature.TURN_OFF
     )
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
-    _attr_fan_modes = FAN_MODES
-    _attr_hvac_modes = HVAC_MODES
     _attr_min_temp = 16
     _attr_max_temp = 32
     _attr_target_temperature_step = 1
 
-    def __init__(self, coordinator, api_call, entry, system_id):
-        """Initialize the climate entity."""
+    def __init__(self, coordinator: LegacyAdvantageAirCoordinator) -> None:
         super().__init__(coordinator)
-        self._coordinator = coordinator
-        self._api_call = api_call
-        self._system_id = system_id
-        self._attr_unique_id = f"{entry.entry_id}_climate"
-        self._attr_entity_id = f"climate.legacy_advantage_air_{system_id}_climate"
-        self._attr_name = f"Advantage Air {system_id} Climate"
-        _LOGGER.debug("Initialized climate entity with unique_id: %s, entity_id: %s, name: %s", self._attr_unique_id, self._attr_entity_id, self._attr_name)
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_climate"
 
     @property
-    def available(self):
-        """Return if the entity is available."""
-        available = self._coordinator.last_update_success
-        _LOGGER.debug("Climate availability: %s", available)
-        return available
+    def native_current_temperature(self) -> float | None:
+        """Return the temperature measured at the controller."""
+        return self.coordinator.data.actual_temp
 
     @property
-    def native_current_temperature(self):
-        """Return the current temperature."""
-        temp = self._coordinator.data.get("centralActualTemp", 25.0)
-        _LOGGER.debug("Current temperature: %s", temp)
-        return temp
-
-    @property
-    def native_target_temperature(self):
+    def native_target_temperature(self) -> float | None:
         """Return the target temperature."""
-        temp = self._coordinator.data.get("centralDesiredTemp", 25.0)
-        _LOGGER.debug("Target temperature: %s", temp)
-        return temp
+        return self.coordinator.data.desired_temp
 
     @property
-    def hvac_mode(self):
-        """Return the current HVAC mode."""
-        _LOGGER.debug("Climate entity update - coordinator data: %s", self._coordinator.data)
-        aircon_on = self._coordinator.data.get("airconOnOff", 0)
-        _LOGGER.debug("Climate HVAC mode check: airconOnOff=%s", aircon_on)
-        if not aircon_on:
+    def hvac_mode(self) -> HVACMode | None:
+        """Return the current mode, or off."""
+        if not self.coordinator.data.aircon_on:
             return HVACMode.OFF
-        mode = self._coordinator.data.get("mode", 1)
-        _LOGGER.debug("Climate HVAC mode check: mode=%s", mode)
-        if mode == 1:
-            return HVACMode.COOL
-        elif mode == 2:
-            return HVACMode.HEAT
-        elif mode == 3:
-            return HVACMode.FAN_ONLY
-        return HVACMode.OFF
+        return DEVICE_TO_HVAC_MODE.get(self.coordinator.data.mode)
 
     @property
-    def fan_mode(self):
-        """Return the current fan mode."""
-        fan_speed = self._coordinator.data.get("fanSpeed", 1)
-        _LOGGER.debug("Climate fan mode check: fanSpeed=%s", fan_speed)
-        if fan_speed == 1:
-            return "low"
-        elif fan_speed == 2:
-            return "medium"
-        elif fan_speed == 3:
-            return "high"
-        return "medium"
+    def fan_mode(self) -> str | None:
+        """Return the fan speed."""
+        return DEVICE_TO_FAN_MODE.get(self.coordinator.data.fan_speed)
 
-    async def async_set_temperature(self, **kwargs):
-        """Set new target temperature."""
-        if ATTR_TEMPERATURE in kwargs:
-            temp = int(kwargs[ATTR_TEMPERATURE])
-            _LOGGER.debug("Setting temperature to %s", temp)
-            try:
-                await self._api_call("setSystemData", {"centralDesiredTemp": temp})
-                # Force immediate refresh to get updated state
-                await self._coordinator.async_request_refresh()
-            except Exception as e:
-                _LOGGER.error("Failed to set temperature: %s", str(e))
-                raise
+    async def async_set_temperature(self, **kwargs: Any) -> None:
+        """Set the target temperature, and the mode if one was given."""
+        values = {"centralDesiredTemp": round(kwargs[ATTR_TEMPERATURE])}
+        if (hvac_mode := kwargs.get(ATTR_HVAC_MODE)) is not None:
+            values |= self._hvac_mode_values(hvac_mode)
+        await self._async_command(self.coordinator.api.async_set_system(values))
 
-    async def async_set_hvac_mode(self, hvac_mode):
-        """Set new HVAC mode."""
-        _LOGGER.debug("Setting HVAC mode to %s", hvac_mode)
-        try:
-            if hvac_mode == HVACMode.OFF:
-                await self._api_call("setSystemData", {"airconOnOff": 0})
-            else:
-                mode_map = {
-                    HVACMode.COOL: 1,
-                    HVACMode.HEAT: 2,
-                    HVACMode.FAN_ONLY: 3
-                }
-                mode = mode_map.get(hvac_mode)
-                if mode is None:
-                    _LOGGER.error("Unsupported HVAC mode: %s", hvac_mode)
-                    return
-                await self._api_call("setSystemData", {"airconOnOff": 1, "mode": mode})
-            
-            # Force immediate refresh to get updated state
-            await self._coordinator.async_request_refresh()
-        except Exception as e:
-            _LOGGER.error("Failed to set HVAC mode: %s", str(e))
-            raise
+    async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
+        """Turn off, or turn on in the given mode."""
+        await self._async_command(
+            self.coordinator.api.async_set_system(self._hvac_mode_values(hvac_mode))
+        )
 
-    async def async_set_fan_mode(self, fan_mode):
-        """Set new fan mode."""
-        _LOGGER.debug("Setting fan mode to %s", fan_mode)
-        fan_map = {"low": 1, "medium": 2, "high": 3}
-        fan_speed = fan_map.get(fan_mode)
-        if fan_speed is None:
-            _LOGGER.error("Unsupported fan mode: %s", fan_mode)
-            return
-        try:
-            await self._api_call("setSystemData", {"fanSpeed": fan_speed})
-            # Force immediate refresh to get updated state
-            await self._coordinator.async_request_refresh()
-        except Exception as e:
-            _LOGGER.error("Failed to set fan mode: %s", str(e))
-            raise
+    async def async_set_fan_mode(self, fan_mode: str) -> None:
+        """Set the fan speed."""
+        await self._async_command(
+            self.coordinator.api.async_set_system({"fanSpeed": FAN_MODE_TO_DEVICE[fan_mode]})
+        )
+
+    async def async_turn_on(self) -> None:
+        """Turn on in the last used mode."""
+        await self._async_command(self.coordinator.api.async_set_system({"airconOnOff": 1}))
+
+    async def async_turn_off(self) -> None:
+        """Turn off."""
+        await self._async_command(self.coordinator.api.async_set_system({"airconOnOff": 0}))
+
+    @staticmethod
+    def _hvac_mode_values(hvac_mode: HVACMode) -> dict[str, int]:
+        if hvac_mode == HVACMode.OFF:
+            return {"airconOnOff": 0}
+        return {"airconOnOff": 1, "mode": HVAC_MODE_TO_DEVICE[hvac_mode]}

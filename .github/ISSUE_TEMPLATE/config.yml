@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Supported controllers and setup
+    url: https://github.com/CdG1202/legacy_advantage_air#is-my-controller-supported
+    about: Check whether your controller is supported before opening an issue.

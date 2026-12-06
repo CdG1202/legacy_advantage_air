@@ -1,162 +1,112 @@
-"""Fan platform for Legacy Advantage Air."""
-import logging
+"""Fan entities for zones: on/off plus how far each zone's damper is open."""
+
+from __future__ import annotations
+
+from typing import Any
+
 from homeassistant.components.fan import FanEntity, FanEntityFeature
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from .api import Zone
 from .const import DOMAIN
+from .coordinator import LegacyAdvantageAirConfigEntry, LegacyAdvantageAirCoordinator
+from .entity import LegacyAdvantageAirEntity
 
-_LOGGER = logging.getLogger(__name__)
+PARALLEL_UPDATES = 0
 
-async def async_setup_entry(hass, entry, async_add_entities):
-    """Set up fan platform."""
-    _LOGGER.debug("Setting up fan platform for Legacy Advantage Air entry %s", entry.entry_id)
-    try:
-        coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
-        api_call = hass.data[DOMAIN][entry.entry_id]["api_call"]
 
-        system_data = coordinator.data
-        _LOGGER.debug("System data: %s", system_data)
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: LegacyAdvantageAirConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Add a fan entity for each zone the controller reports."""
+    coordinator = entry.runtime_data
+    async_add_entities(
+        LegacyAdvantageAirZone(coordinator, number) for number in coordinator.data.zones
+    )
 
-        number_of_zones = system_data.get("numberOfZones", 0)
-        _LOGGER.debug("Number of zones from system data: %s", number_of_zones)
 
-        if number_of_zones == 0:
-            _LOGGER.warning("No numberOfZones found, falling back to hardcoded 3 zones")
-            number_of_zones = 3
+def _snap(percentage: int) -> int:
+    """Round to the controller's 10% steps, between 10 and 100."""
+    return min(100, max(10, round(percentage / 10) * 10))
 
-        constant_zones = system_data.get("constantZones", [])
-        _LOGGER.debug("Constant zones: %s", constant_zones)
 
-        system_id = entry.data["host"].replace(".", "_")
-        entities = []
-        for zone_number in range(1, number_of_zones + 1):
-            zone_data = system_data["zones"].get(zone_number, {"name": f"Zone {zone_number}", "setting": 0, "userPercentSetting": 0})
-            _LOGGER.debug("Using zone data for zone %s: %s", zone_number, zone_data)
-            is_constant = zone_number in constant_zones
-            entities.append(LegacyAdvantageAirZoneFan(coordinator, api_call, entry, zone_number, zone_data, system_id, is_constant))
+class LegacyAdvantageAirZone(LegacyAdvantageAirEntity, FanEntity):
+    """A zone. Percentage is how far the zone's damper is open."""
 
-        if not entities:
-            _LOGGER.warning("No zones to set up for entry %s", entry.entry_id)
-            return
+    _attr_translation_key = "zone"
+    _attr_speed_count = 10
 
-        async_add_entities(entities)
-        _LOGGER.debug("Added zone fan entities: %s", [entity.entity_id for entity in entities])
-    except Exception as e:
-        _LOGGER.error("Failed to set up fan platform for entry %s: %s", entry.entry_id, str(e))
-        raise
-
-class LegacyAdvantageAirZoneFan(CoordinatorEntity, FanEntity):
-    """Representation of a Legacy Advantage Air zone as a fan entity with speed control."""
-
-    def __init__(self, coordinator, api_call, entry, zone_number, initial_zone_data, system_id, is_constant=False):
-        """Initialize the zone fan entity."""
+    def __init__(self, coordinator: LegacyAdvantageAirCoordinator, number: int) -> None:
         super().__init__(coordinator)
-        self._coordinator = coordinator
-        self._api_call = api_call
-        self._zone_number = zone_number
-        self._system_id = system_id
-        self._is_constant = is_constant
-        self._attr_unique_id = f"{entry.entry_id}_zone_{zone_number}_fan"
-        entity_name = initial_zone_data["name"].lower().replace(" ", "_")
-        self._attr_entity_id = f"fan.{entity_name}_{system_id}_zone"
-        self._attr_name = f"{initial_zone_data['name']} {system_id} Zone"
-        self._attr_icon = "mdi:air-conditioner"
-        features = FanEntityFeature.SET_SPEED | FanEntityFeature.TURN_ON
-        if not is_constant:
-            features |= FanEntityFeature.TURN_OFF
-        self._attr_supported_features = features
-        _LOGGER.debug("Initialized zone fan entity: %s (constant=%s)", self._attr_unique_id, is_constant)
+        self._number = number
+        self._constant = number in coordinator.data.constant_zones
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_zone_{number}_fan"
+        self._attr_name = coordinator.data.zones[number].name.title()
+        self._attr_supported_features = FanEntityFeature.SET_SPEED | FanEntityFeature.TURN_ON
+        if not self._constant:
+            self._attr_supported_features |= FanEntityFeature.TURN_OFF
 
     @property
-    def available(self):
-        """Return if the entity is available."""
-        available = self._coordinator.last_update_success
-        _LOGGER.debug("Zone %s fan availability: %s", self._zone_number, available)
-        return available
+    def _zone(self) -> Zone | None:
+        return self.coordinator.data.zones.get(self._number)
 
     @property
-    def is_on(self):
-        """Return true if the zone is on (aircon is on AND zone damper is open)."""
-        aircon_on = self._coordinator.data.get("airconOnOff", 0)
-        zone_data = self._coordinator.data["zones"].get(self._zone_number, {"setting": 0})
-        zone_setting = zone_data.get("setting", 0)
-        is_on = aircon_on == 1 and zone_setting == 1
-        _LOGGER.debug("Zone %s is_on: %s (airconOnOff: %s, zone_setting: %s)", self._zone_number, is_on, aircon_on, zone_setting)
-        return is_on
+    def available(self) -> bool:
+        """Return whether the zone was in the last update."""
+        return super().available and self._zone is not None
 
     @property
-    def percentage(self):
-        """Return the current speed percentage of the fan (maps to zone openness)."""
-        zone_data = self._coordinator.data["zones"].get(self._zone_number, {"userPercentSetting": 0})
-        user_percent_setting = zone_data.get("userPercentSetting", 0)
-        _LOGGER.debug("Zone %s percentage: %s%%", self._zone_number, user_percent_setting)
-        return user_percent_setting
+    def is_on(self) -> bool:
+        """A zone counts as on when the aircon is on and the zone is open."""
+        zone = self._zone
+        return bool(zone and zone.is_open and self.coordinator.data.aircon_on)
 
     @property
-    def speed_count(self):
-        """Return the number of speeds the fan supports."""
-        return 100
+    def percentage(self) -> int:
+        """Return how far the zone is open, or 0 when it's off."""
+        zone = self._zone
+        return zone.percent if zone and self.is_on else 0
 
-    def _snap_percentage(self, percentage: int) -> int:
-        """Snap percentage to nearest valid increment supported by the hardware (10% steps)."""
-        if percentage <= 0:
-            return 0
-        snapped = max(10, round(percentage / 10) * 10)
-        return min(100, snapped)
-
-    async def async_set_percentage(self, percentage):
-        """Set the speed percentage of the fan (maps to zone openness)."""
-        original_percentage = int(percentage)
-        user_percent_setting = self._snap_percentage(original_percentage)
-        setting = 1 if user_percent_setting > 0 else 0
-
-        _LOGGER.info(
-            "Setting zone %s percentage: requested %d%% → snapped to %d%% (setting: %s)",
-            self._zone_number, original_percentage, user_percent_setting, setting
+    async def async_set_percentage(self, percentage: int) -> None:
+        """Set how far the zone is open. 0 turns it off."""
+        if percentage == 0:
+            await self.async_turn_off()
+            return
+        self._check_aircon_on()
+        await self._async_command(
+            self.coordinator.api.async_open_zone(self._number, _snap(percentage))
         )
 
-        try:
-            await self._api_call("setZoneData", {
-                "zone": self._zone_number,
-                "setting": setting,
-                "userPercentSetting": user_percent_setting
-            })
-            await self._coordinator.async_request_refresh()
-        except Exception as e:
-            _LOGGER.error("Failed to set percentage for zone %s: %s", self._zone_number, str(e))
-            raise
-
-    async def async_turn_on(self, percentage=None, preset_mode=None, **kwargs):
-        """Turn the zone on, restoring its saved percentage or defaulting to 100%."""
+    async def async_turn_on(
+        self,
+        percentage: int | None = None,
+        preset_mode: str | None = None,
+        **kwargs: Any,
+    ) -> None:
+        """Open the zone, at its last percentage unless one is given."""
+        self._check_aircon_on()
         if percentage is not None:
-            user_percent_setting = self._snap_percentage(int(percentage))
+            percent = _snap(percentage)
         else:
-            zone_data = self._coordinator.data["zones"].get(self._zone_number, {})
-            saved_percent = zone_data.get("userPercentSetting", 0)
-            user_percent_setting = saved_percent if saved_percent > 0 else 100
+            zone = self._zone
+            percent = zone.percent if zone and zone.percent > 0 else 100
+        await self._async_command(self.coordinator.api.async_open_zone(self._number, percent))
 
-        _LOGGER.info("Turning on zone %s at %d%%", self._zone_number, user_percent_setting)
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Close the zone."""
+        if self._constant:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="constant_zone",
+                translation_placeholders={"zone": self.name or str(self._number)},
+            )
+        self._check_aircon_on()
+        await self._async_command(self.coordinator.api.async_close_zone(self._number))
 
-        try:
-            await self._api_call("setZoneData", {
-                "zone": self._zone_number,
-                "setting": 1,
-                "userPercentSetting": user_percent_setting
-            })
-            await self._coordinator.async_request_refresh()
-        except Exception as e:
-            _LOGGER.error("Failed to turn on zone %s: %s", self._zone_number, str(e))
-            raise
-
-    async def async_turn_off(self, **kwargs):
-        """Turn the zone off."""
-        _LOGGER.info("Turning off zone %s", self._zone_number)
-        try:
-            await self._api_call("setZoneData", {
-                "zone": self._zone_number,
-                "setting": 0,
-                "userPercentSetting": 0
-            })
-            await self._coordinator.async_request_refresh()
-        except Exception as e:
-            _LOGGER.error("Failed to turn off zone %s: %s", self._zone_number, str(e))
-            raise
+    def _check_aircon_on(self) -> None:
+        if not self.coordinator.data.aircon_on:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="aircon_off")

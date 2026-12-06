@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "fan": {
+      "zone": {
+        "default": "mdi:air-conditioner"
+      }
+    }
+  }
+}

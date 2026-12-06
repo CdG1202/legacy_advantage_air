@@ -1,11 +1,12 @@
 {
   "domain": "legacy_advantage_air",
   "name": "Legacy Advantage Air",
-  "documentation": "https://github.com/yourusername/legacy_advantage_air",
-  "dependencies": [],
-  "codeowners": ["@yourusername"],
-  "requirements": ["aiohttp>=3.8.0"],
-  "version": "1.0.0",
+  "codeowners": ["@CdG1202"],
+  "config_flow": true,
+  "documentation": "https://github.com/CdG1202/legacy_advantage_air",
+  "integration_type": "device",
   "iot_class": "local_polling",
-  "config_flow": true
+  "issue_tracker": "https://github.com/CdG1202/legacy_advantage_air/issues",
+  "requirements": [],
+  "version": "2.0.0"
 }
