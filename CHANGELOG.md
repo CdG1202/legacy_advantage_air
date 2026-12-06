@@ -2,7 +2,11 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
-## [0.9.0] - Unreleased
+## [0.9.1] - 2026-12-06
+
+- Added the integration's icon, shown in Home Assistant 2026.3 and newer and in the marketplace.
+
+## [0.9.0] - 2026-12-06
 
 First public release. Tested on three iZS10.3 controllers, with 3 and 4 zones.
 
@@ -31,4 +35,5 @@ Existing entities, entity IDs, dashboards, automations and HomeKit accessories c
 - Removed: the `legacy_advantage_air.force_refresh` service. Use `homeassistant.update_entity` instead.
 - Removed: the `test_fresh_session` service.
 
+[0.9.1]: https://github.com/CdG1202/legacy_advantage_air/releases/tag/v0.9.1
 [0.9.0]: https://github.com/CdG1202/legacy_advantage_air/releases/tag/v0.9.0

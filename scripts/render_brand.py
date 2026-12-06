@@ -1,4 +1,4 @@
-"""Render the integration icon into brand/, for the home-assistant/brands repository.
+"""Render the integration icon into the integration's brand/ folder (used by HA 2026.3+).
 
 Run with: python3 scripts/render_brand.py  (needs Pillow)
 """
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-OUT = Path(__file__).parent.parent / "brand"
+OUT = Path(__file__).parent.parent / "custom_components" / "legacy_advantage_air" / "brand"
 S = 2048  # drawn large and scaled down for smooth edges
 WHITE = (255, 255, 255, 255)
 TOP, BOTTOM = (13, 110, 186), (41, 171, 226)
