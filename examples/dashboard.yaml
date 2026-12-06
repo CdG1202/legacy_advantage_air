@@ -1,55 +1,55 @@
-# Example dashboard section for one MyAir3 controller with three zones.
+# Example dashboard for one MyAir3 controller with three zones.
 #
-# Open a dashboard that uses the Sections layout, choose Edit -> Raw configuration editor,
-# and paste this into the view's `sections:` list. Add one section per controller.
+# Create a new empty dashboard, open it, choose Edit -> (three dots) -> Raw configuration
+# editor, replace everything with this file, and save.
 #
 # Replace the entity IDs with yours: Settings -> Devices & services -> Legacy Advantage Air
-# -> your controller lists them. The `name:` lines are optional labels.
+# -> your controller lists them. The `name:` lines are optional labels. For more
+# controllers, copy the whole `- type: grid` section.
 
-type: grid
-cards:
-  - type: thermostat
-    entity: climate.advantage_air_192_168_1_50
-    name: Upstairs
-    show_current_as_primary: false
-    features:
-      - type: climate-hvac-modes
-      - type: climate-fan-modes
-        style: dropdown
+views:
+  - title: Air conditioning
+    type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: thermostat
+            entity: climate.advantage_air_192_168_1_50
+            name: Upstairs
+            show_current_as_primary: false
+            features:
+              - type: climate-hvac-modes
+              - type: climate-fan-modes
+                style: dropdown
 
-  # One tile per zone. Tap the icon to turn the zone on or off; tap the tile for the slider.
-  - type: tile
-    entity: fan.advantage_air_192_168_1_50_bedroom_1
-    name: Bedroom 1
-    icon: mdi:hvac
-    state_content:
-      - state
-      - percentage
-    tap_action:
-      action: more-info
-    icon_tap_action:
-      action: toggle
+          # One tile per zone. Tap the icon to turn the zone on or off;
+          # tap the tile for the slider.
+          - type: tile
+            entity: fan.advantage_air_192_168_1_50_bedroom_1
+            name: Bedroom 1
+            icon: mdi:hvac
+            state_content: [state, percentage]
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: toggle
 
-  - type: tile
-    entity: fan.advantage_air_192_168_1_50_bedroom_2
-    name: Bedroom 2
-    icon: mdi:hvac
-    state_content:
-      - state
-      - percentage
-    tap_action:
-      action: more-info
-    icon_tap_action:
-      action: toggle
+          - type: tile
+            entity: fan.advantage_air_192_168_1_50_bedroom_2
+            name: Bedroom 2
+            icon: mdi:hvac
+            state_content: [state, percentage]
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: toggle
 
-  - type: tile
-    entity: fan.advantage_air_192_168_1_50_study
-    name: Study
-    icon: mdi:hvac
-    state_content:
-      - state
-      - percentage
-    tap_action:
-      action: more-info
-    icon_tap_action:
-      action: toggle
+          - type: tile
+            entity: fan.advantage_air_192_168_1_50_study
+            name: Study
+            icon: mdi:hvac
+            state_content: [state, percentage]
+            tap_action:
+              action: more-info
+            icon_tap_action:
+              action: toggle

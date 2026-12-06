@@ -63,7 +63,7 @@ If a controller's IP address changes, use **Reconfigure** on its entry to update
 
 ## Example dashboard
 
-[examples/dashboard.yaml](examples/dashboard.yaml) has the dashboard shown at the top of this page. It uses only built-in cards: a thermostat card for the system and a tile for each zone. To use it, open a dashboard, choose **Edit → Raw configuration editor**, paste the section in, and replace the entity IDs with yours.
+[examples/dashboard.yaml](examples/dashboard.yaml) has the dashboard shown at the top of this page. It uses only built-in cards: a thermostat card for the system and a tile for each zone. To use it, create a new dashboard, open it, choose **Edit → ⋮ → Raw configuration editor**, replace everything with the file's contents, and change the entity IDs to yours.
 
 ## Not implemented
 
