@@ -50,7 +50,7 @@ async def _async_reload_on_update(
 def _async_migrate_entry(
     hass: HomeAssistant, entry: LegacyAdvantageAirConfigEntry, mac: str
 ) -> None:
-    """Bring entries created by version 1.x up to date."""
+    """Bring entries created by the earlier private version up to date."""
     updates: dict[str, str] = {}
     if entry.title == LEGACY_TITLE:
         updates["title"] = f"Advantage Air {entry.data[CONF_HOST]}"
@@ -63,7 +63,7 @@ def _async_migrate_entry(
     if updates:
         hass.config_entries.async_update_entry(entry, **updates)
 
-    # Version 1.x created a binary sensor per zone that repeated the zone fan's state.
+    # The earlier private version created a per-zone binary sensor duplicating the fan's state.
     registry = er.async_get(hass)
     for registry_entry in er.async_entries_for_config_entry(registry, entry.entry_id):
         if registry_entry.domain == Platform.BINARY_SENSOR:

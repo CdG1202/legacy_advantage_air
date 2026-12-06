@@ -110,16 +110,9 @@ logger:
     custom_components.legacy_advantage_air: debug
 ```
 
-## Upgrading from version 1.x
+## Changes
 
-Version 2.0.0 keeps your existing entities, entity IDs, dashboards, automations and HomeKit accessories. Two things change:
-
-- The separate "Zone On/Off" binary sensors are removed. The zone's fan entity already shows the same on/off state.
-- The `legacy_advantage_air.force_refresh` service is removed. Use **homeassistant.update_entity** on any of the integration's entities instead.
-
-Entities you haven't renamed get new display names based on the device, such as "Advantage Air 192.168.1.50 Office".
-
-See [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
+See [CHANGELOG.md](CHANGELOG.md), or the [releases page](https://github.com/CdG1202/legacy_advantage_air/releases).
 
 ## Licence
 
