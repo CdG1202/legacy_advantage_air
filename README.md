@@ -67,6 +67,16 @@ If a controller's IP address changes, use **Reconfigure** on its entry to update
 
 [examples/dashboard.yaml](examples/dashboard.yaml) has the dashboard shown at the top of this page. It uses only built-in cards: a thermostat card for the system and a tile for each zone. To use it, create a new dashboard, open it, choose **Edit → ⋮ → Raw configuration editor**, replace everything with the file's contents, and change the entity IDs to yours.
 
+## Apple Home
+
+The entities work with Apple Home through Home Assistant's built-in [HomeKit Bridge](https://www.home-assistant.io/integrations/homekit/) integration:
+
+1. Go to **Settings → Devices & services → Add integration → HomeKit Bridge**.
+2. Choose the **climate** and **fan** domains, or include just this integration's entities.
+3. Scan the pairing code from Home Assistant's notifications in the Home app.
+
+The air conditioner appears as a thermostat, and each zone appears as a fan you can turn on and off and set with its speed slider. Constant zones still show an on/off switch in the Home app, but turning one off won't work.
+
 ## Not implemented
 
 The controller can do some things this integration doesn't (yet):
