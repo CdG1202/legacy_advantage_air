@@ -1,6 +1,6 @@
 # Legacy Advantage Air
 
-A Home Assistant integration for older **Advantage Air MyAir3** air conditioning controllers, the ones running **iZS10.3** firmware. The official [Advantage Air integration](https://www.home-assistant.io/integrations/advantage_air/) only supports newer controllers (MyAir4, MyPlace, e-zone) and can't talk to these.
+A Home Assistant integration for older **Advantage Air MyAir3** air conditioning controllers, the ones running **iZS10.3** firmware. The official [Advantage Air integration](https://www.home-assistant.io/integrations/advantage_air/) only supports newer controllers (MyAir4, MyPlace, e-zone) and can't talk to these. Made with assistance from Claude by Anthropic.
 
 It works entirely on your local network. No cloud account or subscription is needed.
 
