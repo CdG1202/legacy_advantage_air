@@ -30,7 +30,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Couldn't reach the controller. Check the IP address and port, and that the controller responds in a browser at http://<IP>/getSystemData.",
+      "cannot_connect": "Couldn't reach the controller. Check the IP address and port, and that the controller is on and responding. The Troubleshooting section of the integration's README explains how to test it.",
       "invalid_auth": "The controller rejected the password.",
       "unknown": "Unexpected error. Check the Home Assistant log for details."
     },
