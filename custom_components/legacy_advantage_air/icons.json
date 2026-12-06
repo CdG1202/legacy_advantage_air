@@ -3,6 +3,9 @@
     "fan": {
       "zone": {
         "default": "mdi:air-conditioner"
+      },
+      "constant_zone": {
+        "default": "mdi:lock"
       }
     }
   }

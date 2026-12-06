@@ -14,6 +14,7 @@ First public release.
 - **Reconfigure**, for when a controller's IP address or password changes.
 - A poll interval option (30–600 seconds, default 60).
 - Diagnostics download, with the password and MAC address removed.
+- Constant zones are marked with a padlock icon and a "Constant zone" attribute.
 - Clear error messages when a command fails, when a zone is changed while the air conditioner is off, or when a constant zone is turned off.
 
 ### Changed

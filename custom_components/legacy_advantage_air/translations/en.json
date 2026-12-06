@@ -52,6 +52,24 @@
       }
     }
   },
+  "entity": {
+    "fan": {
+      "zone": {
+        "state_attributes": {
+          "constant_zone": {
+            "name": "Constant zone"
+          }
+        }
+      },
+      "constant_zone": {
+        "state_attributes": {
+          "constant_zone": {
+            "name": "Constant zone"
+          }
+        }
+      }
+    }
+  },
   "exceptions": {
     "command_failed": {
       "message": "The controller didn't accept the command: {error}"

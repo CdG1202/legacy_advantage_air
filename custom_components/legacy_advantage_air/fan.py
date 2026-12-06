@@ -46,8 +46,11 @@ class LegacyAdvantageAirZone(LegacyAdvantageAirEntity, FanEntity):
         self._constant = number in coordinator.data.constant_zones
         self._attr_unique_id = f"{coordinator.config_entry.entry_id}_zone_{number}_fan"
         self._attr_name = coordinator.data.zones[number].name.title()
+        self._attr_extra_state_attributes = {"constant_zone": self._constant}
         self._attr_supported_features = FanEntityFeature.SET_SPEED | FanEntityFeature.TURN_ON
-        if not self._constant:
+        if self._constant:
+            self._attr_translation_key = "constant_zone"
+        else:
             self._attr_supported_features |= FanEntityFeature.TURN_OFF
 
     @property

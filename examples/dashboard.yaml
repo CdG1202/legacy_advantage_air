@@ -23,7 +23,8 @@ views:
                 style: dropdown
 
           # One tile per zone. Tap the icon to turn the zone on or off;
-          # tap the tile for the slider.
+          # tap the tile for the slider. For a constant zone, which can't be
+          # turned off, set icon_tap_action to more-info instead of toggle.
           - type: tile
             entity: fan.advantage_air_192_168_1_50_bedroom_1
             name: Bedroom 1
