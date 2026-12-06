@@ -1,0 +1,11 @@
+{
+  "domain": "legacy_advantage_air",
+  "name": "Legacy Advantage Air",
+  "documentation": "https://github.com/yourusername/legacy_advantage_air",
+  "dependencies": [],
+  "codeowners": ["@yourusername"],
+  "requirements": ["aiohttp>=3.8.0"],
+  "version": "1.0.0",
+  "iot_class": "local_polling",
+  "config_flow": true
+}
