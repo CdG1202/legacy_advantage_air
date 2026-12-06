@@ -57,14 +57,23 @@
       "zone": {
         "state_attributes": {
           "constant_zone": {
-            "name": "Constant zone"
+            "name": "Constant zone",
+            "state": {
+              "true": "Yes",
+              "false": "No"
+            }
           }
         }
       },
       "constant_zone": {
+        "name": "{zone_name} (constant)",
         "state_attributes": {
           "constant_zone": {
-            "name": "Constant zone"
+            "name": "Constant zone",
+            "state": {
+              "true": "Yes",
+              "false": "No"
+            }
           }
         }
       }

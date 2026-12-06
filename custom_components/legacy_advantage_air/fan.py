@@ -45,12 +45,15 @@ class LegacyAdvantageAirZone(LegacyAdvantageAirEntity, FanEntity):
         self._number = number
         self._constant = number in coordinator.data.constant_zones
         self._attr_unique_id = f"{coordinator.config_entry.entry_id}_zone_{number}_fan"
-        self._attr_name = coordinator.data.zones[number].name.title()
+        self._zone_name = zone_name = coordinator.data.zones[number].name.title()
         self._attr_extra_state_attributes = {"constant_zone": self._constant}
         self._attr_supported_features = FanEntityFeature.SET_SPEED | FanEntityFeature.TURN_ON
         if self._constant:
+            # Named through translations so it reads "<zone> (constant)".
             self._attr_translation_key = "constant_zone"
+            self._attr_translation_placeholders = {"zone_name": zone_name}
         else:
+            self._attr_name = zone_name
             self._attr_supported_features |= FanEntityFeature.TURN_OFF
 
     @property
@@ -105,7 +108,7 @@ class LegacyAdvantageAirZone(LegacyAdvantageAirEntity, FanEntity):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="constant_zone",
-                translation_placeholders={"zone": self.name or str(self._number)},
+                translation_placeholders={"zone": self._zone_name},
             )
         self._check_aircon_on()
         await self._async_command(self.coordinator.api.async_close_zone(self._number))

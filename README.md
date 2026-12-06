@@ -26,7 +26,7 @@ Each controller becomes a device in Home Assistant with:
 | **Climate** | Turn the system on or off; set the mode (cool, heat, fan only), the fan speed (low, medium, high) and the target temperature (16–32 °C). Shows the temperature measured at the controller. |
 | **Fan, one per zone** | Turn a zone on or off, and set how far its damper is open, from 10% to 100% in 10% steps. Constant zones can't be turned off, matching the controller. |
 
-**Constant zones** are zones the installer set to stay open, so the system always has somewhere to send air. They have a padlock icon and a **Constant zone: Yes** line in their details, and can't be turned off, only adjusted. Dashboard cards still draw an on/off switch for them; using it gives the error "does not support action fan.turn_off". In your own dashboards, set constant zones to open their details on tap rather than toggle.
+**Constant zones** are zones the installer set to stay open, so the system always has somewhere to send air. They're named with "(constant)" on the end, for example "Lounge Area (constant)", and have a padlock icon and a **Constant zone: Yes** attribute. They can't be turned off, only adjusted. If you rename one, consider keeping "(constant)" in the name so it stays obvious. Dashboard cards still draw an on/off switch for them; using it gives the error "does not support action fan.turn_off". In your own dashboards, set constant zones to open their details on tap rather than toggle.
 
 A zone shows as **on** only when both the zone is open and the air conditioner is running. Changing a zone while the air conditioner is off is refused with an error, and a zone opened from Home Assistant comes back at the percentage it last had.
 
